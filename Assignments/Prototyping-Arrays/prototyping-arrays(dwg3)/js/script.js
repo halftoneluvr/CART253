@@ -2,7 +2,7 @@
  * Prototyping Arrays Drawing 3
  * Owen Dobson
  * 
- * Building a simple drawing tool
+ * Building a simple drawing tool w/ CMYK but using HSL colorMode lol
  */
 
 "use strict";

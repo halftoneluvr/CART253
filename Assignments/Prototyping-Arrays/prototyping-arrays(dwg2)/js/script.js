@@ -2,8 +2,7 @@
  * Prototyping Arrays Drawing 2
  * Owen Dobson 
  * 
- * HOW EMBARRASSING! I HAVE NO DESCRIPTION OF MY PROJECT!
- * PLEASE REMOVE A GRADE FROM MY WORK IF IT'S GRADED!
+ * Employs a recursive sequence to create a wheat like structure
  */
 
 "use strict";
@@ -34,13 +33,11 @@ async function setup() {
 }
 
 
-/**
- * OOPS I DIDN'T DESCRIBE WHAT MY DRAW DOES!
-*/
-
 let armLength = 10; 
 let spread = 10;
 let savedTrees= []; 
+
+// executes drawings 
 
 function draw() {
     image(img, 0, 0, 225, 225);
