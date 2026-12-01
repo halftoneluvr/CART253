@@ -8,33 +8,59 @@
 "use strict";
 
 let overcoat; 
-
-let mousey = {
-    x: undefined,
-    y: 1000,
-    size: 40
+let BottomLeftBracket = {
+    fill: 0
 }
+let TopRightBracket = {
+    fill: 0
+}
+
+let myBrown = color(72, 45, 39);
+let myPurple = color(104, 53, 113);
+let myTan = color(194, 137, 69);
+let myGrey = color(71, 71, 70);
+let myChartreuse = color(187, 211, 1);
+let myLilac = color(193, 191, 253);
+let myLime = color(242, 254, 137); 
+let myPalestPurple = color(232, 233, 245);
+let myOffWhite = color(255, 251, 255);
 
 async function setup() {
     createCanvas(1920, 1080); 
-    background(245);
+    background('red');
 
     overcoat = await loadImage('assets/images/overcoat.png');
-    image(overcoat, 0, 0, width, height);
 }
 
 
 
 function draw() {
-    
+    colourBars();
+    image(overcoat, 0, 0, width, height); // draws overcoat 
 }
 
 
-function followMouse(){
+function colourBars(){
     push();
-    fill(235); 
+    fill(BottomLeftBracket.fill); 
     noStroke();
-    mousey.x = constrain(mouseX, 80, width - 80); 
-    ellipse(mousey.x, mousey.y, mousey.size);
+    rect(39, 600, 21, 440);
+    rect(39, 1020, 292, 20);
+    pop();
+    push();
+    fill(TopRightBracket.fill); 
+    noStroke();
+    rect(1860, 39, 21, 440);
+    rect(1580, 39, 292, 20);
+    pop();
+}
+
+function makeColour(r, g, b){
+    push();
+    let colour = {
+        r: r,
+        g: g,
+        b: b
+    }
     pop();
 }
