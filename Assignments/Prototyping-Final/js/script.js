@@ -7,22 +7,26 @@
 
 "use strict";
 
+let overcoat; 
+
 let mousey = {
     x: undefined,
     y: 1000,
     size: 40
 }
 
-function setup() {
+async function setup() {
     createCanvas(1920, 1080); 
     background(245);
+
+    overcoat = await loadImage('assets/images/overcoat.png');
+    image(overcoat, 0, 0, width, height);
 }
 
 
 
 function draw() {
-    background(245);
-    followMouse();
+    
 }
 
 
@@ -31,7 +35,6 @@ function followMouse(){
     fill(235); 
     noStroke();
     mousey.x = constrain(mouseX, 80, width - 80); 
-    ellipse(mousey.x, mousey.y, mousey.size)
-
+    ellipse(mousey.x, mousey.y, mousey.size);
     pop();
 }
