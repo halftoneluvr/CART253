@@ -20,7 +20,7 @@ let TopRightBracket = { fill: 0 };
 let user = {
     x: undefined,
     y: undefined,
-    size: 2,
+    size: 10,
     fill: {
         h: 0,
         s: 30,
@@ -37,9 +37,11 @@ let growing = {
     b: true
 }
 
+let lastSelectedOption = null;
+
 async function setup() {
     createCanvas(1920, 1080);
-    background(245);
+    background(220);
     overcoat = await loadImage('assets/images/overcoat.png');
 
     // declaring colours used in my pallet 
@@ -60,15 +62,26 @@ async function setup() {
 }
 
 function draw() {
-    //background(200);
     colourBars();
+
+    // Clear persistent marks as soon as selection changes away from options[0]
+    if (selectedOption !== lastSelectedOption) {
+        if (lastSelectedOption === options[0] && selectedOption !== options[0]) {
+            trail = [];
+        }
+        lastSelectedOption = selectedOption;
+    }
+
+    if (selectedOption === options[0]) {
+        drawMarks();
+    }
+  
     image(overcoat, 0, 0, width, height);
 
     updateOptions();   // works out which button the mouse is over
     drawOptions();     // draws them in their current state
     chooseLive();      // acts on the selected button
 
-    drawMarks();       // Hippie_curious
 }
 
 /**
@@ -159,9 +172,17 @@ function colourBars(){
  * Draws the pattern based on user activity
 */
 function drawMarks() {
-    // assigns user position based on mouse 
     user.x = mouseX;
     user.y = mouseY;
+
+    if (mouseIsPressed) {
+        trail.push({
+            x: user.x,
+            y: user.y
+        });
+    } else {
+        trail = [];
+    }
 
     // Top-Left
     push();
@@ -188,7 +209,17 @@ function drawMarks() {
     scale(-1, -1);
     drawPattern();
     pop();
+}
 
+function drawPattern() {
+    push();
+    colorMode(HSB);
+    noStroke();
+    fill(user.fill.h, user.fill.s, user.fill.b);
+    for (let pos of trail) {
+        ellipse(pos.x, pos.y, user.size);
+    }
+    pop();
 }
 
 function drawPattern(){
@@ -215,12 +246,12 @@ function mouseDragged(){
     //creates variation in size based on mouse drag 
     if(growing.size){
         user.size += 0.005;
-            if(user.size >= 6.5){
+            if(user.size >= 17.5){
                 growing.size = false;
             }
     } else{
         user.size -= 0.008;
-        if(user.size <= 2) {
+        if(user.size <= 5) {
             growing.size = true;
         }
     }
