@@ -40,6 +40,41 @@ let growing = {
 let marksLayer;
 let lastSelectedOption = null;
 
+// type, if you please
+
+let textObjects = []; // array for objects 
+
+// defines alphabet 
+const words = {
+    a: "apathy",
+    b: "bewilder",
+    c: "crave",
+    d: "disdain", 
+    e: "emphatic", 
+    f: "foresight",
+    g: "goblin",
+    h: "heliotrope",
+    i: "iterate",
+    j: "julienne", 
+    k: "koch", 
+    l: "lament", 
+    m: "mouthy", 
+    n: "negate", 
+    o: "orthographic", 
+    p: "pneuma", 
+    q: "quanta",
+    r: "required", 
+    s: "suppose", 
+    t: "tonic",
+    u: "utero", 
+    v: "vestigial",
+    w: "wanton", 
+    x: "xavier", 
+    y: "yelp", 
+    z: "zenith"
+}
+
+
 async function setup() {
     createCanvas(1920, 1080);
     background(245);
@@ -78,10 +113,23 @@ function draw() {
 
     if (selectedOption === options[0]) {
         drawMarks();    // Hippie_curious
+        options[0].fill = (user.fill.h, user.fill.s, user.fill.b);
     }
 
     // Draw saved persistent marks over the background, under the overcoat
     image(marksLayer, 0, 0);
+
+    // type, if you please
+    push();
+
+    if (selectedOption === options[1]) {
+        for(let t of textObjects){
+        drawText(t);
+        scale(map(sin(frameCount * 0.005), -1, 1, 0.8, 1.2));
+    }
+    if (textObjects.length > 26) textObjects.shift();  
+    pop();
+    }
 
     image(overcoat, 0, 0, width, height);
 
@@ -244,12 +292,12 @@ function mouseDragged(){
     //creates variation in size based on mouse drag 
     if(growing.size){
         user.size += 0.005;
-            if(user.size >= 17.5){
+            if(user.size >= 25){
                 growing.size = false;
             }
     } else{
         user.size -= 0.008;
-        if(user.size <= 5) {
+        if(user.size <= 8) {
             growing.size = true;
         }
     }
@@ -288,5 +336,50 @@ function mouseDragged(){
         if(user.fill.b <= 55) {
             growing.b = true;
         }
+    }
+}
+
+function spawnText(word){
+    textObjects.push({  
+        content: word,
+        x: random(width),
+        y: random([10, 35, 60, 85, 110, 135, 160, 185, 210]), 
+        size: 24, 
+        fill: {
+            r: random(255), 
+            g: random(255),
+            b: random(255), 
+            a: 255
+        },
+        strokeWeight: 0,
+        stroke: {
+            r: random(255), 
+            g: random(255),
+            b: random(255), 
+            a: 255
+        },
+    });
+}
+function drawText(t){
+    push();
+    fill(t.fill.r, t.fill.g, t.fill.b, t.fill.a);
+    stroke(t.stroke.r, t.stroke.g, t.stroke.b, t.stroke.a);
+    strokeWeight(t.strokeWeight);
+    textSize(t.size);
+    textFont("Times New Roman");
+    textStyle(NORMAL);
+    textAlign(CENTER, CENTER);
+    text(t.content, t.x, t.y);
+    pop(); 
+}
+
+function keyPressed(){
+    let word = words[key.toLowerCase()]; // accounts for caplocks 
+
+    if (word){
+        spawnText(word);
+    }
+    if (key === 'Enter'){
+        textObjects.length = 0;
     }
 }
