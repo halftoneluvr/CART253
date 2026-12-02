@@ -102,7 +102,7 @@ async function setup() {
 }
 
 function draw() {
-    background(200);
+    background(245);
     colourBars();
 
     // Clear persistent layer whenever selection changes
@@ -113,24 +113,44 @@ function draw() {
 
     if (selectedOption === options[0]) {
         drawMarks();    // Hippie_curious
-        options[0].fill = (user.fill.h, user.fill.s, user.fill.b);
+        push();
+        colorMode(HSB);
+        options[0].fill = color(user.fill.h, user.fill.s, user.fill.b);
+        pop();
     }
 
     // Draw saved persistent marks over the background, under the overcoat
     image(marksLayer, 0, 0);
 
     // type, if you please
-    push();
+   if (selectedOption === options[1]) {
+    const s = map(sin(frameCount * 0.003), -1, 1, -1.25, 1.25); // shrinks down to 0.2x, grows up to 1.0x
 
-    if (selectedOption === options[1]) {
-        for(let t of textObjects){
-        drawText(t);
-        scale(map(sin(frameCount * 0.005), -1, 1, 0.8, 1.2));
-    }
-    if (textObjects.length > 26) textObjects.shift();  
-    pop();
+    for (let t of textObjects) {
+        push();
+        translate(width / 2, height / 2);
+        scale(s);
+        // Draw relative to center (0, 0), or adjust t.x/t.y if stored in screen coordinates:
+        drawText({ ...t, x: t.x - width / 2, y: t.y - height / 2 });
+        pop();
     }
 
+    if (textObjects.length > 26) textObjects.shift();
+    }
+    const lastText = textObjects[textObjects.length - 1];
+    if (lastText) {
+        push();
+        colorMode(RGB, 255);
+        options[1].fill = color(
+            lastText.fill.r,
+            lastText.fill.g,
+            lastText.fill.b,
+            lastText.fill.a
+        );
+        pop();
+}
+
+    // finishes on the top of all the drawings 
     image(overcoat, 0, 0, width, height);
 
     updateOptions();   // works out which button the mouse is over
@@ -319,9 +339,9 @@ function mouseDragged(){
             if(user.fill.s >= 0){
                 growing.s = false;
             }
-    } else{
-        user.fill.s -= 1;
-        if(user.fill.s <= 20) {
+        } else{
+            user.fill.s -= 1;
+        if(user.fill.s <= 100) {
             growing.s = true;
         }
     }
@@ -343,8 +363,8 @@ function spawnText(word){
     textObjects.push({  
         content: word,
         x: random(width),
-        y: random([10, 35, 60, 85, 110, 135, 160, 185, 210]), 
-        size: 24, 
+        y: random(height), 
+        size: random(18, 60), 
         fill: {
             r: random(255), 
             g: random(255),
@@ -374,6 +394,7 @@ function drawText(t){
 }
 
 function keyPressed(){
+    if (selectedOption !== options[1]) return;
     let word = words[key.toLowerCase()]; // accounts for caplocks 
 
     if (word){
