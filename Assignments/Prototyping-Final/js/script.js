@@ -37,12 +37,17 @@ let growing = {
     b: true
 }
 
+let marksLayer;
 let lastSelectedOption = null;
 
 async function setup() {
     createCanvas(1920, 1080);
-    background(220);
+    background(245);
     overcoat = await loadImage('assets/images/overcoat.png');
+
+    marksLayer = createGraphics(1920, 1080);
+    marksLayer.colorMode(HSB);
+    marksLayer.angleMode(DEGREES); // keep consistent if using degrees
 
     // declaring colours used in my pallet 
     const palette = [
@@ -62,20 +67,22 @@ async function setup() {
 }
 
 function draw() {
+    background(200);
     colourBars();
 
-    // Clear persistent marks as soon as selection changes away from options[0]
+    // Clear persistent layer whenever selection changes
     if (selectedOption !== lastSelectedOption) {
-        if (lastSelectedOption === options[0] && selectedOption !== options[0]) {
-            trail = [];
-        }
+        marksLayer.clear();
         lastSelectedOption = selectedOption;
     }
 
     if (selectedOption === options[0]) {
-        drawMarks();
+        drawMarks();    // Hippie_curious
     }
-  
+
+    // Draw saved persistent marks over the background, under the overcoat
+    image(marksLayer, 0, 0);
+
     image(overcoat, 0, 0, width, height);
 
     updateOptions();   // works out which button the mouse is over
@@ -172,54 +179,45 @@ function colourBars(){
  * Draws the pattern based on user activity
 */
 function drawMarks() {
+    if (!mouseIsPressed) return;
+
     user.x = mouseX;
     user.y = mouseY;
 
-    if (mouseIsPressed) {
-        trail.push({
-            x: user.x,
-            y: user.y
-        });
-    } else {
-        trail = [];
-    }
-
     // Top-Left
-    push();
-    drawPattern();
-    pop();
+    marksLayer.push();
+    drawPatternToLayer(marksLayer);
+    marksLayer.pop();
 
     // Top-Right
-    push();
-    translate(width, 0);
-    scale(-1, 1);
-    drawPattern();
-    pop();
+    marksLayer.push();
+    marksLayer.translate(width, 0);
+    marksLayer.scale(-1, 1);
+    drawPatternToLayer(marksLayer);
+    marksLayer.pop();
 
     // Bottom-Left
-    push();
-    translate(0, height);
-    scale(1, -1);
-    drawPattern();
-    pop();
+    marksLayer.push();
+    marksLayer.translate(0, height);
+    marksLayer.scale(1, -1);
+    drawPatternToLayer(marksLayer);
+    marksLayer.pop();
 
     // Bottom-Right
-    push();
-    translate(width, height);
-    scale(-1, -1);
-    drawPattern();
-    pop();
+    marksLayer.push();
+    marksLayer.translate(width, height);
+    marksLayer.scale(-1, -1);
+    drawPatternToLayer(marksLayer);
+    marksLayer.pop();
 }
 
-function drawPattern() {
-    push();
-    colorMode(HSB);
-    noStroke();
-    fill(user.fill.h, user.fill.s, user.fill.b);
-    for (let pos of trail) {
-        ellipse(pos.x, pos.y, user.size);
-    }
-    pop();
+function drawPatternToLayer(pg) {
+    pg.push();
+    pg.colorMode(HSB);
+    pg.noStroke();
+    pg.fill(user.fill.h, user.fill.s, user.fill.b);
+    pg.ellipse(user.x, user.y, user.size);
+    pg.pop();
 }
 
 function drawPattern(){
