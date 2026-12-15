@@ -73,7 +73,16 @@ const words = {
     x: "xavier", 
     y: "yelp", 
     z: "zenith"
-}
+};
+
+// recursive
+let origin;
+let distFromOrigin = 0;
+const reach = 1000;
+const maxDepth = 8;
+let armLength = 10; 
+let spread = 10;
+let savedTrees= []; 
 
 
 async function setup() {
@@ -88,11 +97,11 @@ async function setup() {
 
     // declaring colours used in my pallet 
     const palette = [
-        color(72, 45, 39, 100),     // brown
-        color(104, 53, 113, 100),   // purple
-        color(187, 211, 1, 100),    // chartreuse
+        color(72, 45, 39, 50),     // brown
+        color(104, 53, 113, 50),   // purple
+        color(187, 211, 1, 50),    // chartreuse
         // color(242, 254, 137),  // lime
-        color(71, 71, 70, 100),     // grey
+        color(71, 71, 70, 50),     // grey
         // color(194, 137, 69),   // tan
         // color(193, 191, 253),  // lilac
     ];
@@ -100,6 +109,12 @@ async function setup() {
     // creates buttons
     for (let i = 0; i < palette.length; i++) {
         options.push(makeOption(60 + i * 50, palette[i]));
+    }
+
+    // sets up origin
+    origin = { 
+        x: width/2,
+        y: height/2
     }
 }
 
@@ -148,18 +163,42 @@ function draw() {
 
     if (textObjects.length > 26) textObjects.shift();
     }
-    const lastText = textObjects[textObjects.length - 1];
-    if (lastText) {
-        push();
-        colorMode(RGB, 255);
-        options[1].fill = color(
-            lastText.fill.r,
-            lastText.fill.g,
-            lastText.fill.b,
-            lastText.fill.a
-        );
-        pop();
-}
+    if (selectedOption === options[1]) {
+        const lastText = textObjects[textObjects.length - 1];
+        if (lastText) {
+            push();
+            colorMode(RGB, 255);
+            options[1].fill = color(
+                lastText.fill.r,
+                lastText.fill.g,
+                lastText.fill.b,
+                lastText.fill.a
+            );
+            pop();
+        }
+    }
+    
+
+    // recursive tree
+    push();
+    stroke(255, 255, 255, 50);
+
+
+    // test for proximity to origin 
+    const d = dist(mouseX, mouseY, origin.x, origin.y);
+    const target = constrain(d / reach, 0, 1);
+    distFromOrigin = lerp(distFromOrigin, target, 0.075);
+
+    // distFromOrigin controls size and spread
+    armLength = map(distFromOrigin, 0, 1, 10, 40);
+    spread = map(distFromOrigin, 0, 1, 10, 25); 
+
+    // creating the four arms 
+    for(let t of savedTrees) drawTree(t.armLength, t.spread);
+
+    // draws currewnt tree
+    drawTree(armLength, spread);
+    pop();
 
     // finishes on the top of all the drawings 
     image(overcoat, 0, 0, width, height);
@@ -203,8 +242,8 @@ function drawOptions() {
     for (let o of options) {
         push();
         if (o.selected) {
-            stroke(options.fill);
-            strokeWeight(.5);
+            stroke(o.fill);
+            strokeWeight(4);
         } else {
             noStroke();
         }
@@ -344,18 +383,18 @@ function mouseDragged(){
             growing.h = true;
         }
     }
-    // changes values of saturation
-    if(growing.s){
-        user.fill.s += 1;
-            if(user.fill.s >= 0){
-                growing.s = false;
-            }
-        } else{
-            user.fill.s -= 1;
-        if(user.fill.s <= 100) {
-            growing.s = true;
-        }
-    }
+    // // changes values of saturation
+    // if(growing.s){
+    //     user.fill.s += 1;
+    //         if(user.fill.s >= 0){
+    //             growing.s = false;
+    //         }
+    //     } else{
+    //         user.fill.s -= 1;
+    //     if(user.fill.s <= 100) {
+    //         growing.s = true;
+    //     }
+    // }
     // changes values of brightness/value
     if(growing.b){
         user.fill.b += 1;
@@ -377,16 +416,16 @@ function spawnText(word){
         y: random(height), 
         size: random(18, 60), 
         fill: {
-            r: random(255), 
-            g: random(255),
-            b: random(255), 
+            r: random([210,255]), 
+            g: random([210,255]),
+            b: random([210,255]), 
             a: 100
         },
         strokeWeight: 0,
         stroke: {
-            r: random(255), 
-            g: random(255),
-            b: random(255), 
+            r: random([210,255]), 
+            g: random([210,255]),
+            b: random([210,255]), 
             a: 100
         },
     });
@@ -415,3 +454,48 @@ function keyPressed(){
         textObjects.length = 0;
     }
 }
+
+function drawTree(len, spr){
+   for(let i = 0; i < 8; i++){
+       push();
+        translate(origin.x, origin.y);
+        rotate(i * 45);
+        branch(len, maxDepth, spr); 
+        pop(); 
+    }
+}
+
+function branch(len, depth, spread){
+    if(depth === 0) return;
+
+    line(0, 0, 0, -len);
+    translate(0, -len);
+
+    // right 
+    push();
+    rotate(spread);
+    branch(len*0.3, depth - 1, spread);
+    pop();
+
+    // left 
+    push();
+    rotate(-spread);
+    branch(len*1.2, depth - 1, spread);
+    pop();
+}
+
+function mouseClicked() {
+    if (options.some(o => dist(mouseX, mouseY, o.x, o.y) < o.size / 2)) {
+        return;
+    }
+
+    savedTrees.push({
+        armLength: armLength,
+        spread: spread
+    });
+
+    if (savedTrees.length > 3) {
+        savedTrees.shift();
+    }
+}
+
