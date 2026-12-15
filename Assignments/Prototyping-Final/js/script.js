@@ -8,6 +8,7 @@
 "use strict";
 
 let overcoat;              // adds over the design 
+let backBack; 
 let options = [];          // stores buttons 
 let selectedOption = null; // has actively chosen button 
 
@@ -79,6 +80,7 @@ async function setup() {
     createCanvas(1920, 1080);
     background(245);
     overcoat = await loadImage('assets/images/overcoat.png');
+    backBack = await loadImage('assets/images/backBack.jpeg');
 
     marksLayer = createGraphics(1920, 1080);
     marksLayer.colorMode(HSB);
@@ -86,11 +88,11 @@ async function setup() {
 
     // declaring colours used in my pallet 
     const palette = [
-        color(72, 45, 39),     // brown
-        color(104, 53, 113),   // purple
-        color(187, 211, 1),    // chartreuse
+        color(72, 45, 39, 100),     // brown
+        color(104, 53, 113, 100),   // purple
+        color(187, 211, 1, 100),    // chartreuse
         // color(242, 254, 137),  // lime
-        color(71, 71, 70),     // grey
+        color(71, 71, 70, 100),     // grey
         // color(194, 137, 69),   // tan
         // color(193, 191, 253),  // lilac
     ];
@@ -103,11 +105,12 @@ async function setup() {
 
 function draw() {
     background(245);
+    image(backBack, 0, 0, width, height);
     colourBars();
 
     // Clear persistent layer whenever selection changes
     if (selectedOption !== lastSelectedOption) {
-        marksLayer.clear();
+        //marksLayer.clear();
         lastSelectedOption = selectedOption;
     }
 
@@ -115,17 +118,23 @@ function draw() {
         drawMarks();    // Hippie_curious
         push();
         colorMode(HSB);
-        options[0].fill = color(user.fill.h, user.fill.s, user.fill.b);
+        options[0].fill = color(user.fill.h, user.fill.s, user.fill.b, 150);
         pop();
     }
 
     // Draw saved persistent marks over the background, under the overcoat
-    image(marksLayer, 0, 0);
+    push();
+        drawingContext.filter = 'blur(25px)';
+        image(marksLayer, 0, 0);
+        drawingContext.filter = 'none';
+    pop();
 
     // type, if you please
-   if (selectedOption === options[1]) {
-    const s = map(sin(frameCount * 0.003), -1, 1, -1.25, 1.25); // shrinks down to 0.2x, grows up to 1.0x
+    if (selectedOption === options[1]) {
+    const s = map(sin(frameCount * 0.005), -1, 1, -1.25, 1.25);
 
+    push();
+    drawingContext.filter = 'blur(2px)';   // only the text gets this
     for (let t of textObjects) {
         push();
         translate(width / 2, height / 2);
@@ -134,6 +143,8 @@ function draw() {
         drawText({ ...t, x: t.x - width / 2, y: t.y - height / 2 });
         pop();
     }
+    drawingContext.filter = 'none';
+    pop();
 
     if (textObjects.length > 26) textObjects.shift();
     }
@@ -192,7 +203,7 @@ function drawOptions() {
     for (let o of options) {
         push();
         if (o.selected) {
-            stroke(0);
+            stroke(options.fill);
             strokeWeight(.5);
         } else {
             noStroke();
@@ -229,13 +240,13 @@ function chooseLive() {
 
 function colourBars(){
     push();
-    fill(BottomLeftBracket.fill); 
+    fill(BottomLeftBracket.fill, 20); 
     noStroke();
     rect(39, 600, 21, 440);
     rect(39, 1020, 292, 20);
     pop();
     push();
-    fill(TopRightBracket.fill); 
+    fill(TopRightBracket.fill, 20); 
     noStroke();
     rect(1860, 39, 21, 440);
     rect(1580, 39, 292, 20);
@@ -283,7 +294,7 @@ function drawPatternToLayer(pg) {
     pg.push();
     pg.colorMode(HSB);
     pg.noStroke();
-    pg.fill(user.fill.h, user.fill.s, user.fill.b);
+    pg.fill(user.fill.h, user.fill.s, user.fill.b, 100);
     pg.ellipse(user.x, user.y, user.size);
     pg.pop();
 }
@@ -302,7 +313,7 @@ function drawPattern(){
     for(let pos of trail){
         colorMode(HSB);
         noStroke();
-        fill(user.fill.h, user.fill.s, user.fill.b);
+        fill(user.fill.h, user.fill.s, user.fill.b, 100);
         ellipse(pos.x, pos.y, user.size);
     }
     pop(); 
@@ -369,14 +380,14 @@ function spawnText(word){
             r: random(255), 
             g: random(255),
             b: random(255), 
-            a: 255
+            a: 100
         },
         strokeWeight: 0,
         stroke: {
             r: random(255), 
             g: random(255),
             b: random(255), 
-            a: 255
+            a: 100
         },
     });
 }
