@@ -7,7 +7,7 @@
 
 "use strict";
 
-let overcoat;
+let overcoat;              // adds over the design 
 let options = [];          // stores buttons 
 let selectedOption = null; // has actively chosen button 
 
@@ -192,8 +192,8 @@ function drawOptions() {
     for (let o of options) {
         push();
         if (o.selected) {
-            stroke(255);
-            strokeWeight(4);
+            stroke(0);
+            strokeWeight(.5);
         } else {
             noStroke();
         }
@@ -312,12 +312,12 @@ function mouseDragged(){
     //creates variation in size based on mouse drag 
     if(growing.size){
         user.size += 0.005;
-            if(user.size >= 25){
+            if(user.size >= 35){
                 growing.size = false;
             }
     } else{
         user.size -= 0.008;
-        if(user.size <= 8) {
+        if(user.size <= 12) {
             growing.size = true;
         }
     }
