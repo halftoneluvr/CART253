@@ -140,12 +140,14 @@ function draw() {
         lastSelectedOption = selectedOption;
     }
 
-    if (selectedOption === options[0]) {
-        drawMarks();    // Hippie_curious
-        push();
-        colorMode(HSB);
-        options[0].fill = color(user.fill.h, user.fill.s, user.fill.b, 150);
-        pop();
+    // Hippie-Curious
+    if (options[0].selected) {
+    drawMarks();
+
+    push();
+    colorMode(HSB);
+    options[0].fill = color(user.fill.h, user.fill.s, user.fill.b, 150);
+    pop();
     }
 
     // Draw saved persistent marks over the background, under the overcoat
@@ -156,7 +158,7 @@ function draw() {
     pop();
 
     // type, if you please
-    if (selectedOption === options[1]) {
+    if (options[1].selected) {
     const s = map(sin(frameCount * 0.005), -1, 1, -1.25, 1.25);
 
     push();
@@ -174,7 +176,7 @@ function draw() {
 
     if (textObjects.length > 26) textObjects.shift();
     }
-    if (selectedOption === options[1]) {
+    if (options[1].selected) {
         const lastText = textObjects[textObjects.length - 1];
         if (lastText) {
             push();
@@ -191,7 +193,7 @@ function draw() {
     
 
     // recursive tree
-    if (selectedOption === options[2]) {
+    if (options[2].selected) {
 
         push();
 
@@ -242,7 +244,7 @@ function draw() {
     }
 
     // Camera
-    if (selectedOption === options[3]) {
+    if (options[3].selected) {
         push();
 
         tint(255, 100); // alpha transparency
@@ -292,28 +294,39 @@ function updateOptions() {
 function drawOptions() {
     for (let o of options) {
         push();
-        if (o.selected) {
-            stroke(o.fill);
-            strokeWeight(4);
-        } else {
-            noStroke();
-        }
-        fill(o.fill);
+
         const s = o.hovered ? o.size * 1.15 : o.size;
+
+        if (o.selected) {
+            stroke(255);
+            strokeWeight(3);
+            fill(o.fill);
+
+            drawingContext.shadowBlur = 15;
+            drawingContext.shadowColor = 'white';
+
+        } else {
+            stroke(180);
+            strokeWeight(2);
+            noFill();
+
+            drawingContext.shadowBlur = 0;
+        }
+
         ellipse(o.x, o.y, s);
+
+        drawingContext.shadowBlur = 0;
         pop();
     }
 }
 
 /**
- * Clicking a hovered button selects it and deselects the rest
+ * Clicking a hovered button selects it
  */
 function mousePressed() {
     for (let o of options) {
         if (o.hovered) {
-            for (let other of options) other.selected = false;
-            o.selected = true;
-            selectedOption = o;
+            o.selected = !o.selected;
         }
     }
 }
@@ -322,9 +335,11 @@ function mousePressed() {
  * Acts on the chosen option (placeholder: recolours the brackets)
  */
 function chooseLive() {
-    if (selectedOption) {
-        BottomLeftBracket.fill = selectedOption.fill;
-        TopRightBracket.fill = selectedOption.fill;
+    for (let o of options) {
+        if (o.selected) {
+            BottomLeftBracket.fill = o.fill;
+            TopRightBracket.fill = o.fill;
+        }
     }
 }
 
@@ -495,7 +510,7 @@ function drawText(t){
 }
 
 function keyPressed(){
-    if (selectedOption !== options[1]) return;
+    if (!options[1].selected) return;
     let word = words[key.toLowerCase()]; // accounts for caplocks 
 
     if (word){
