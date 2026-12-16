@@ -256,13 +256,14 @@ function draw() {
     if (options[3].selected) {
         push();
 
-        drawingContext.filter = 'blur(${blurValue}px)'; // blur camera
-        tint(255, 100);                      // transparency
+        drawingContext.filter = `blur(${blurValue}px)`;
+        tint(255, 100);
         image(camera, 0, 0, width, height);
 
         drawingContext.filter = 'none';
         pop();
     }
+    
     // Slider for blur effect
     adjustmentsSlider();
 
@@ -454,6 +455,12 @@ function drawPattern(){
 }
 
 function mouseDragged(){
+    // Dragging the blur slider
+    if (sliderDragging) {
+        updateBlurSlider();
+        return;
+    }
+    
     //creates variation in size based on mouse drag 
     if(growing.size){
         user.size += 0.005;
@@ -501,12 +508,6 @@ function mouseDragged(){
         if(user.fill.b <= 55) {
             growing.b = true;
         }
-    }
-
-    // Dragging the blur slider
-    if (sliderDragging) {
-        updateBlurSlider();
-        return;
     }
 }
 
