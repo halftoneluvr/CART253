@@ -84,6 +84,9 @@ let armLength = 10;
 let spread = 10;
 let savedTrees= []; 
 
+// camera function 
+let camera;
+
 
 async function setup() {
     createCanvas(1920, 1080);
@@ -99,7 +102,7 @@ async function setup() {
     const palette = [
         color(72, 45, 39, 50),     // brown
         color(104, 53, 113, 50),   // purple
-        color(187, 211, 1, 50),    // chartreuse
+        //color(187, 211, 1, 50),    // chartreuse
         // color(242, 254, 137),  // lime
         color(71, 71, 70, 50),     // grey
         // color(194, 137, 69),   // tan
@@ -116,6 +119,14 @@ async function setup() {
         x: width/2,
         y: height/2
     }
+
+    // Set up camera
+    camera = createCapture(VIDEO);
+    camera.size(width, height);
+    camera.hide(); // hides the default HTML video element
+
+    // Fourth button: Camera
+    options.push(makeOption(210, color(255, 255, 255, 100)));
 }
 
 function draw() {
@@ -175,30 +186,70 @@ function draw() {
                 lastText.fill.a
             );
             pop();
-        }
+        }  
     }
     
 
     // recursive tree
-    push();
-    stroke(255, 255, 255, 50);
+    if (selectedOption === options[2]) {
 
+        push();
 
-    // test for proximity to origin 
-    const d = dist(mouseX, mouseY, origin.x, origin.y);
-    const target = constrain(d / reach, 0, 1);
-    distFromOrigin = lerp(distFromOrigin, target, 0.075);
+        stroke(255, 255, 255, 50);
 
-    // distFromOrigin controls size and spread
-    armLength = map(distFromOrigin, 0, 1, 10, 40);
-    spread = map(distFromOrigin, 0, 1, 10, 25); 
+        // Measure mouse distance from origin
+        const d = dist(
+            mouseX,
+            mouseY,
+            origin.x,
+            origin.y
+        );
 
-    // creating the four arms 
-    for(let t of savedTrees) drawTree(t.armLength, t.spread);
+        const target = constrain(d / reach, 0, 1);
 
-    // draws currewnt tree
-    drawTree(armLength, spread);
-    pop();
+        distFromOrigin = lerp(
+            distFromOrigin,
+            target,
+            0.075
+        );
+
+        // Adjust tree dimensions
+        armLength = map(
+            distFromOrigin,
+            0,
+            1,
+            10,
+            40
+        );
+
+        spread = map(
+            distFromOrigin,
+            0,
+            1,
+            10,
+            25
+        );
+
+        // Draw previously saved trees
+        for (let t of savedTrees) {
+            drawTree(t.armLength, t.spread);
+        }
+
+        // Draw current tree
+        drawTree(armLength, spread);
+
+        pop();
+    }
+
+    // Camera
+    if (selectedOption === options[3]) {
+        push();
+
+        tint(255, 100); // alpha transparency
+        image(camera, 0, 0, width, height);
+
+        pop();
+    }
 
     // finishes on the top of all the drawings 
     image(overcoat, 0, 0, width, height);
