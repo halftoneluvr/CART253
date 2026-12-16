@@ -7,354 +7,549 @@
 
 "use strict";
 
-let overcoat;              // adds over the design 
-let backBack; 
-let options = [];          // stores buttons 
-let selectedOption = null; // has actively chosen button 
+const CONFIG_PATH = "assets/data/config.json";
 
-let BottomLeftBracket = { fill: 0 };
-let TopRightBracket = { fill: 0 };
+// The four mirrored copies of the marks: where each origin sits (as a
+// fraction of the canvas) and how it is flipped.
+const MIRRORS = [
+    { tx: 0, ty: 0, sx: 1,  sy: 1 },   // top-left (original)
+    { tx: 1, ty: 0, sx: -1, sy: 1 },   // top-right
+    { tx: 0, ty: 1, sx: 1,  sy: -1 },  // bottom-left
+    { tx: 1, ty: 1, sx: -1, sy: -1 }   // bottom-right
+];
 
-// Hippie-Curious
+/**
+ * States variables that are not in JSON 
+ */
 
-//setting up user variables 
-let user = {
+let config;      // everything loaded from config.json
+let overcoat;    // image drawn over the top of everything
+let backBack;    // background image
+
+let options = [];     // every button, in display order
+const buttons = {};   // the same buttons by id: buttons.marks, buttons.text, ...
+let bracketFill = 0;  // colour of the corner brackets (follows the selected button)
+
+// Marks
+let marksLayer;       // persistent drawing surface for the marks
+const user = {
     x: undefined,
     y: undefined,
-    size: 10,
-    fill: {
-        h: 0,
-        s: 30,
-        b: 65
-    }
-}
-
-let trail = [];
-
-let growing = {
-    size: true,
-    h: true,
-    s: true,
-    b: true
-}
-
-let marksLayer;
-let lastSelectedOption = null;
-
-// type, if you please
-
-let textObjects = []; // array for objects 
-
-// defines alphabet 
-const words = {
-    a: "apathy",
-    b: "bewilder",
-    c: "crave",
-    d: "disdain", 
-    e: "emphatic", 
-    f: "foresight",
-    g: "goblin",
-    h: "heliotrope",
-    i: "iterate",
-    j: "julienne", 
-    k: "koch", 
-    l: "lament", 
-    m: "mouthy", 
-    n: "negate", 
-    o: "orthographic", 
-    p: "pneuma", 
-    q: "quanta",
-    r: "required", 
-    s: "suppose", 
-    t: "tonic",
-    u: "utero", 
-    v: "vestigial",
-    w: "wanton", 
-    x: "xavier", 
-    y: "yelp", 
-    z: "zenith"
+    size: 0,
+    fill: { h: 0, s: 0, b: 0 }
+};
+// Tracks whether each value is currently rising (up) or falling
+const direction = {
+    size: { up: true },
+    hue: { up: true },
+    brightness: { up: true }
 };
 
-// recursive
+// Text
+let textObjects = [];
+
+// Tree
 let origin;
 let distFromOrigin = 0;
-const reach = 1000;
-const maxDepth = 8;
-let armLength = 10; 
-let spread = 10;
-let savedTrees= []; 
+let armLength = 0;
+let spread = 0;
+let savedTrees = [];
 
-// camera function 
-let camera;
-
-// Camera blur slider
-let blurValue = 75;
-let sliderX = 1643;
-let sliderY = 1020;
-let sliderMin = 1643;
-let sliderMax = 1860;
+// Camera and its blur slider
+let webcam;
+let blurValue = 0;
 let sliderDragging = false;
-let sliderRadius = 20;
 
-
+/**
+ * Setup: Loads the config and assets, then builds the canvas and each layer.
+ */
 async function setup() {
-    createCanvas(1920, 1080);
-    background(245);
-    overcoat = await loadImage('assets/images/overcoat.png');
-    backBack = await loadImage('assets/images/backBack.jpeg');
+    config = await loadJSON(CONFIG_PATH);
 
-    marksLayer = createGraphics(1920, 1080);
-    marksLayer.colorMode(HSB);
-    marksLayer.angleMode(DEGREES); // keep consistent if using degrees
+    createCanvas(config.canvas.width, config.canvas.height);
+    background(config.canvas.background);
 
-    // declaring colours used in my pallet 
-    const palette = [
-        color(72, 45, 39, 50),     // brown
-        color(104, 53, 113, 50),   // purple
-        //color(187, 211, 1, 50),    // chartreuse
-        // color(242, 254, 137),  // lime
-        color(71, 71, 70, 50),     // grey
-        // color(194, 137, 69),   // tan
-        // color(193, 191, 253),  // lilac
-    ];
+    overcoat = await loadImage(config.assets.overcoat);
+    backBack = await loadImage(config.assets.backBack);
 
-    // creates buttons
-    for (let i = 0; i < palette.length; i++) {
-        options.push(makeOption(60 + i * 50, palette[i]));
-    }
+    setupMarks();
+    setupButtons();
+    setupTree();
+    setupCamera();
 
-    // sets up origin
-    origin = { 
-        x: width/2,
-        y: height/2
-    }
-
-    // Set up camera
-    camera = createCapture(VIDEO);
-    camera.size(width, height);
-    camera.hide(); // hides the default HTML video element
-
-    // Fourth button: Camera
-    options.push(makeOption(210, color(255, 255, 255, 100)));
-}
-
-function draw() {
-    background(245);
-    image(backBack, 0, 0, width, height);
-    colourBars();
-
-    // Clear persistent layer whenever selection changes
-    if (selectedOption !== lastSelectedOption) {
-        //marksLayer.clear();
-        lastSelectedOption = selectedOption;
-    }
-
-    // Hippie-Curious
-    if (options[0].selected) {
-    drawMarks();
-
-    push();
-    colorMode(HSB);
-    options[0].fill = color(user.fill.h, user.fill.s, user.fill.b, 150);
-    pop();
-    }
-
-    // Draw saved persistent marks over the background, under the overcoat
-    push();
-        drawingContext.filter = 'blur(25px)';
-        image(marksLayer, 0, 0);
-        drawingContext.filter = 'none';
-    pop();
-
-    // type, if you please
-    if (options[1].selected) {
-    const s = map(sin(frameCount * 0.005), -1, 1, -1.25, 1.25);
-
-    push();
-    drawingContext.filter = 'blur(2px)';   // only the text gets this
-    for (let t of textObjects) {
-        push();
-        translate(width / 2, height / 2);
-        scale(s);
-        // Draw relative to center (0, 0), or adjust t.x/t.y if stored in screen coordinates:
-        drawText({ ...t, x: t.x - width / 2, y: t.y - height / 2 });
-        pop();
-    }
-    drawingContext.filter = 'none';
-    pop();
-
-    if (textObjects.length > 26) textObjects.shift();
-    }
-    if (options[1].selected) {
-        const lastText = textObjects[textObjects.length - 1];
-        if (lastText) {
-            push();
-            colorMode(RGB, 255);
-            options[1].fill = color(
-                lastText.fill.r,
-                lastText.fill.g,
-                lastText.fill.b,
-                lastText.fill.a
-            );
-            pop();
-        }  
-    }
-    
-
-    // recursive tree
-    if (options[2].selected) {
-
-        push();
-
-        stroke(255, 255, 255, 50);
-
-        // Measure mouse distance from origin
-        const d = dist(
-            mouseX,
-            mouseY,
-            origin.x,
-            origin.y
-        );
-
-        const target = constrain(d / reach, 0, 1);
-
-        distFromOrigin = lerp(
-            distFromOrigin,
-            target,
-            0.075
-        );
-
-        // Adjust tree dimensions
-        armLength = map(
-            distFromOrigin,
-            0,
-            1,
-            10,
-            40
-        );
-
-        spread = map(
-            distFromOrigin,
-            0,
-            1,
-            10,
-            25
-        );
-
-        // Draw previously saved trees
-        for (let t of savedTrees) {
-            drawTree(t.armLength, t.spread);
-        }
-
-        // Draw current tree
-        drawTree(armLength, spread);
-
-        pop();
-    }
-
-    // Camera
-    if (options[3].selected) {
-        push();
-
-        drawingContext.filter = `blur(${blurValue}px)`;
-        tint(255, 100);
-        image(camera, 0, 0, width, height);
-
-        drawingContext.filter = 'none';
-        pop();
-    }
-    
-    // Slider for blur effect
-    adjustmentsSlider();
-
-    // finishes on the top of all the drawings 
-    image(overcoat, 0, 0, width, height);
-
-    updateOptions();   // works out which button the mouse is over
-    drawOptions();     // draws them in their current state
-    chooseLive();      // acts on the selected button
-
-    
-
+    blurValue = config.slider.initialValue;
 }
 
 /**
- * Builds and returns one button object
+ * Creates the marks layer and sets the starting values.
  */
-function makeOption(y, fill) {
-    return {
-        x: 60,
-        y: y,
-        size: 41,
-        fill: fill,
-        hovered: false,
-        selected: false
+function setupMarks() {
+    const m = config.marks;
+
+    marksLayer = createGraphics(width, height);
+    marksLayer.colorMode(HSB, 360, 100, 100, 100);
+    marksLayer.angleMode(DEGREES);
+
+    user.size = m.size.initial;
+    user.fill = {
+        h: m.hue.initial,
+        s: m.saturation,
+        b: m.brightness.initial
     };
 }
 
 /**
- * Checks each button for hover 
+ * Builds one button per entry in config.buttons.items.
  */
-function updateOptions() {
-    let overAny = false;
-    for (let o of options) {
-        o.hovered = dist(mouseX, mouseY, o.x, o.y) < o.size / 2;
-        if (o.hovered) overAny = true;
-    }
-    cursor(overAny ? HAND : ARROW);
+function setupButtons() {
+    const b = config.buttons;
+
+    b.items.forEach((item, i) => {
+        const option = {
+            id: item.id,
+            x: b.x,
+            y: b.firstY + i * b.spacing,
+            size: b.size,
+            fill: color(...item.fill),
+            hovered: false,
+            selected: false
+        };
+        options.push(option);
+        buttons[item.id] = option;
+    });
 }
 
 /**
- * Draws each button, bigger on hover and ringed when selected
+ * Sets the tree's origin and starting dimensions.
  */
-function drawOptions() {
-    for (let o of options) {
-        push();
+function setupTree() {
+    origin = { x: width / 2, y: height / 2 };
+    armLength = config.tree.armLength.min;
+    spread = config.tree.spread.min;
+}
 
-        const s = o.hovered ? o.size * 1.15 : o.size;
+/**
+ * Starts the webcam without showing the default video element.
+ */
+function setupCamera() {
+    webcam = createCapture(VIDEO);
+    webcam.size(width, height);
+    webcam.hide();
+}
+
+/**
+ * Draw Loop: Draws the layers from back to front, then the interface on top.
+ */
+function draw() {
+    background(config.canvas.background);
+    image(backBack, 0, 0, width, height);
+    drawBrackets();
+
+    // Marks: add to the persistent layer, then always show the layer
+    if (buttons.marks.selected) {
+        addMarks();
+        updateMarksButtonColour();
+    }
+    drawMarksLayer();
+
+    // Text
+    if (buttons.text.selected) {
+        drawTextLayer();
+    }
+
+    // Tree
+    if (buttons.tree.selected) {
+        drawTrees();
+    }
+
+    // Camera
+    if (buttons.camera.selected) {
+        drawCamera();
+    }
+
+    drawBlurSlider();
+
+    // The overcoat finishes on top of all the drawings
+    image(overcoat, 0, 0, width, height);
+
+    updateButtons();
+    drawButtons();
+    syncBracketColour();
+}
+
+/**
+ * Interface: Returns true if the mouse is over the given button.
+ */
+function isOverButton(o) {
+    return dist(mouseX, mouseY, o.x, o.y) < o.size / 2;
+}
+
+/**
+ * Returns true if the mouse is over any button.
+ */
+function overAnyButton() {
+    return options.some(isOverButton);
+}
+
+/**
+ * Updates each button's hover state and the cursor.
+ */
+function updateButtons() {
+    for (const o of options) {
+        o.hovered = isOverButton(o);
+    }
+    cursor(options.some(o => o.hovered) ? HAND : ARROW);
+}
+
+/**
+ * Draws each button: larger on hover, ringed and glowing when selected.
+ */
+function drawButtons() {
+    const b = config.buttons;
+
+    for (const o of options) {
+        push();
+        const diameter = o.hovered ? o.size * b.hoverScale : o.size;
 
         if (o.selected) {
-            stroke(255);
-            strokeWeight(3);
+            stroke(b.style.selectedStroke);
+            strokeWeight(b.style.selectedWeight);
             fill(o.fill);
-
-            drawingContext.shadowBlur = 15;
-            drawingContext.shadowColor = 'white';
-
+            drawingContext.shadowBlur = b.style.glow;
+            drawingContext.shadowColor = "white";
         } else {
-            stroke(180);
-            strokeWeight(2);
+            stroke(b.style.idleStroke);
+            strokeWeight(b.style.idleWeight);
             noFill();
-
             drawingContext.shadowBlur = 0;
         }
 
-        ellipse(o.x, o.y, s);
-
+        ellipse(o.x, o.y, diameter);
         drawingContext.shadowBlur = 0;
         pop();
     }
 }
 
 /**
- * Clicking a hovered button selects it
+ * Draws the corner brackets in the current bracket colour.
+ */
+function drawBrackets() {
+    const b = config.brackets;
+
+    push();
+    noStroke();
+    fill(bracketFill, b.alpha);
+    for (const r of [...b.bottomLeft, ...b.topRight]) {
+        rect(...r);
+    }
+    pop();
+}
+
+/**
+ * Makes the brackets take the colour of the selected button.
+ * If several are selected, the last one in the list wins.
+ */
+function syncBracketColour() {
+    for (const o of options) {
+        if (o.selected) {
+            bracketFill = o.fill;
+        }
+    }
+}
+
+/**
+ * Marks: While the mouse is held, stamps the brush into all four mirrored corners.
+ */
+function addMarks() {
+    if (!mouseIsPressed) return;
+
+    user.x = mouseX;
+    user.y = mouseY;
+
+    for (const m of MIRRORS) {
+        marksLayer.push();
+        marksLayer.translate(width * m.tx, height * m.ty);
+        marksLayer.scale(m.sx, m.sy);
+        stampMark(marksLayer);
+        marksLayer.pop();
+    }
+}
+
+/**
+ * Draws a single brush dot onto the given layer.
+ */
+function stampMark(pg) {
+    pg.push();
+    pg.noStroke();
+    pg.fill(user.fill.h, user.fill.s, user.fill.b, config.marks.alpha);
+    pg.ellipse(user.x, user.y, user.size);
+    pg.pop();
+}
+
+/**
+ * Shows the marks layer. The blur is applied while displaying it, so the
+ * stored marks stay sharp underneath.
+ */
+function drawMarksLayer() {
+    push();
+    drawingContext.filter = `blur(${config.marks.blur}px)`;
+    image(marksLayer, 0, 0);
+    drawingContext.filter = "none";
+    pop();
+}
+
+/**
+ * Makes the marks button show the brush's current colour.
+ */
+function updateMarksButtonColour() {
+    push();
+    colorMode(HSB, 360, 100, 100, 100);
+    buttons.marks.fill = color(
+        user.fill.h,
+        user.fill.s,
+        user.fill.b,
+        config.marks.alpha
+    );
+    pop();
+}
+
+/**
+ * Moves a value up or down each call, reversing at its limits.
+ * `track` is an object with an `up` flag that remembers the direction.
+ */
+function bounceValue(current, track, upStep, downStep, min, max) {
+    if (track.up) {
+        current += upStep;
+        if (current >= max) track.up = false;
+    } else {
+        current -= downStep;
+        if (current <= min) track.up = true;
+    }
+    return current;
+}
+
+/**
+ * Shifts the brush's size, hue and brightness a little on each drag.
+ */
+function stepMarkStyle() {
+    const m = config.marks;
+
+    user.size = bounceValue(
+        user.size, direction.size,
+        m.size.growStep, m.size.shrinkStep, m.size.min, m.size.max
+    );
+    user.fill.h = bounceValue(
+        user.fill.h, direction.hue,
+        m.hue.step, m.hue.step, m.hue.min, m.hue.max
+    );
+    user.fill.b = bounceValue(
+        user.fill.b, direction.brightness,
+        m.brightness.step, m.brightness.step, m.brightness.min, m.brightness.max
+    );
+}
+
+/**
+ * Text: Draws every word, pulsing in scale around the centre of the canvas.
+ */
+function drawTextLayer() {
+    const t = config.text;
+    const s = map(
+        sin(frameCount * t.scale.speed), -1, 1,
+        t.scale.min, t.scale.max
+    );
+
+    push();
+    drawingContext.filter = `blur(${t.blur}px)`; // only the text gets this
+    translate(width / 2, height / 2);
+    scale(s);
+    for (const obj of textObjects) {
+        drawText(obj);
+    }
+    drawingContext.filter = "none";
+    pop();
+
+    // Keep the list from growing forever
+    if (textObjects.length > t.maxObjects) {
+        textObjects.shift();
+    }
+
+    // Make the text button show the colour of the newest word
+    const last = textObjects[textObjects.length - 1];
+    if (last) {
+        push();
+        colorMode(RGB, 255);
+        buttons.text.fill = color(last.fill.r, last.fill.g, last.fill.b, last.fill.a);
+        pop();
+    }
+}
+
+/**
+ * Adds a word at a random spot. Positions are stored relative to the
+ * canvas centre, because drawTextLayer() translates to the centre first.
+ */
+function spawnText(word) {
+    const t = config.text;
+    const channel = () => random(t.channelChoices);
+
+    textObjects.push({
+        content: word,
+        x: random(-width / 2, width / 2),
+        y: random(-height / 2, height / 2),
+        size: random(t.size.min, t.size.max),
+        fill: { r: channel(), g: channel(), b: channel(), a: t.alpha },
+        strokeWeight: t.strokeWeight,
+        stroke: { r: channel(), g: channel(), b: channel(), a: t.alpha }
+    });
+}
+
+/**
+ * Draws one word.
+ */
+function drawText(t) {
+    push();
+    fill(t.fill.r, t.fill.g, t.fill.b, t.fill.a);
+    stroke(t.stroke.r, t.stroke.g, t.stroke.b, t.stroke.a);
+    strokeWeight(t.strokeWeight);
+    textSize(t.size);
+    textFont(config.text.font);
+    textStyle(NORMAL);
+    textAlign(CENTER, CENTER);
+    text(t.content, t.x, t.y);
+    pop();
+}
+
+
+/**
+ * Recursive Tree: Sizes the tree by how far the mouse is from its origin, then draws the
+ * saved trees and the live one.
+ */
+function drawTrees() {
+    const t = config.tree;
+
+    push();
+    stroke(...t.stroke);
+
+    const d = dist(mouseX, mouseY, origin.x, origin.y);
+    const target = constrain(d / t.reach, 0, 1);
+    distFromOrigin = lerp(distFromOrigin, target, t.easing);
+
+    armLength = map(distFromOrigin, 0, 1, t.armLength.min, t.armLength.max);
+    spread = map(distFromOrigin, 0, 1, t.spread.min, t.spread.max);
+
+    for (const saved of savedTrees) {
+        drawTree(saved.armLength, saved.spread);
+    }
+    drawTree(armLength, spread);
+    pop();
+}
+
+/**
+ * Draws one tree: several arms spaced evenly around the origin.
+ */
+function drawTree(len, spr) {
+    const t = config.tree;
+
+    for (let i = 0; i < t.arms; i++) {
+        push();
+        translate(origin.x, origin.y);
+        rotate(i * t.armAngle);
+        branch(len, t.maxDepth, spr);
+        pop();
+    }
+}
+
+/**
+ * Draws a branch, then calls itself for two smaller branches at its tip.
+ */
+function branch(len, depth, spr) {
+    if (depth === 0) return;
+
+    const ratio = config.tree.childRatio;
+
+    line(0, 0, 0, -len);
+    translate(0, -len);
+
+    // right
+    push();
+    rotate(spr);
+    branch(len * ratio.right, depth - 1, spr);
+    pop();
+
+    // left
+    push();
+    rotate(-spr);
+    branch(len * ratio.left, depth - 1, spr);
+    pop();
+}
+
+/**
+ * Keeps a copy of the live tree's shape, dropping the oldest if needed.
+ */
+function saveTree() {
+    savedTrees.push({ armLength, spread });
+    if (savedTrees.length > config.tree.maxSaved) {
+        savedTrees.shift();
+    }
+}
+
+/**
+ * Camera: Draws the webcam, blurred by the slider's current value.
+ */
+function drawCamera() {
+    push();
+    drawingContext.filter = `blur(${blurValue}px)`;
+    tint(255, config.camera.tintAlpha);
+    image(webcam, 0, 0, width, height);
+    drawingContext.filter = "none";
+    pop();
+}
+
+/**
+ * Draws the slider handle.
+ */
+function drawBlurSlider() {
+    const s = config.slider;
+    const handleX = map(blurValue, 0, s.valueMax, s.minX, s.maxX);
+
+    push();
+    noStroke();
+    fill(...s.handleFill);
+    ellipse(handleX, s.y, s.radius * 2);
+    pop();
+}
+
+/**
+ * Sets the blur from the mouse's position along the slider.
+ */
+function updateBlurSlider() {
+    const s = config.slider;
+    const x = constrain(mouseX, s.minX, s.maxX);
+    blurValue = map(x, s.minX, s.maxX, 0, s.valueMax);
+}
+
+/**
+ * Returns true if the mouse is over the slider's track.
+ */
+function overSlider() {
+    const s = config.slider;
+    return (
+        abs(mouseY - s.y) < s.hitHalfHeight &&
+        mouseX >= s.minX - s.hitPaddingX &&
+        mouseX <= s.maxX + s.hitPaddingX
+    );
+}
+
+/**
+ * Input: Starts a slider drag, or toggles whichever button is hovered.
  */
 function mousePressed() {
-
-    // Check if slider is being clicked
-    if (
-        mouseY > sliderY - 25 &&
-        mouseY < sliderY + 25 &&
-        mouseX >= sliderMin - 20 &&
-        mouseX <= sliderMax + 20
-    ) {
+    if (overSlider()) {
         sliderDragging = true;
         updateBlurSlider();
         return;
     }
 
-    // Check buttons
-    for (let o of options) {
+    for (const o of options) {
         if (o.hovered) {
             o.selected = !o.selected;
         }
@@ -362,280 +557,42 @@ function mousePressed() {
 }
 
 /**
- * Acts on the chosen option (placeholder: recolours the brackets)
+ * Drags the slider, or shifts the brush's style while drawing.
  */
-function chooseLive() {
-    for (let o of options) {
-        if (o.selected) {
-            BottomLeftBracket.fill = o.fill;
-            TopRightBracket.fill = o.fill;
-        }
-    }
-}
-
-function colourBars(){
-    push();
-    fill(BottomLeftBracket.fill, 20); 
-    noStroke();
-    rect(39, 600, 21, 440);
-    rect(39, 1020, 292, 20);
-    pop();
-    push();
-    fill(TopRightBracket.fill, 20); 
-    noStroke();
-    rect(1860, 39, 21, 440);
-    rect(1580, 39, 292, 20);
-    pop();
-}
-
-
-/**
- * Draws the pattern based on user activity
-*/
-function drawMarks() {
-    if (!mouseIsPressed) return;
-
-    user.x = mouseX;
-    user.y = mouseY;
-
-    // Top-Left
-    marksLayer.push();
-    drawPatternToLayer(marksLayer);
-    marksLayer.pop();
-
-    // Top-Right
-    marksLayer.push();
-    marksLayer.translate(width, 0);
-    marksLayer.scale(-1, 1);
-    drawPatternToLayer(marksLayer);
-    marksLayer.pop();
-
-    // Bottom-Left
-    marksLayer.push();
-    marksLayer.translate(0, height);
-    marksLayer.scale(1, -1);
-    drawPatternToLayer(marksLayer);
-    marksLayer.pop();
-
-    // Bottom-Right
-    marksLayer.push();
-    marksLayer.translate(width, height);
-    marksLayer.scale(-1, -1);
-    drawPatternToLayer(marksLayer);
-    marksLayer.pop();
-}
-
-function drawPatternToLayer(pg) {
-    pg.push();
-    pg.colorMode(HSB);
-    pg.noStroke();
-    pg.fill(user.fill.h, user.fill.s, user.fill.b, 100);
-    pg.ellipse(user.x, user.y, user.size);
-    pg.pop();
-}
-
-function drawPattern(){
-    push();
-    if(mouseIsPressed){
-        trail.push({
-            x: user.x,
-            y: user.y
-        });
-    }
-    else{
-        trail = [];
-    }
-    for(let pos of trail){
-        colorMode(HSB);
-        noStroke();
-        fill(user.fill.h, user.fill.s, user.fill.b, 100);
-        ellipse(pos.x, pos.y, user.size);
-    }
-    pop(); 
-}
-
-function mouseDragged(){
-    // Dragging the blur slider
+function mouseDragged() {
     if (sliderDragging) {
         updateBlurSlider();
         return;
     }
-    
-    //creates variation in size based on mouse drag 
-    if(growing.size){
-        user.size += 0.005;
-            if(user.size >= 35){
-                growing.size = false;
-            }
-    } else{
-        user.size -= 0.008;
-        if(user.size <= 12) {
-            growing.size = true;
-        }
-    }
-    // changes values of hue 
-    if(growing.h){
-        user.fill.h += 3;
-            if(user.fill.h >= 360){
-                growing.h = false;
-            }
-    } else{
-        user.fill.h -= 3;
-        if(user.fill.h <= 0) {
-            growing.h = true;
-        }
-    }
-    // // changes values of saturation
-    // if(growing.s){
-    //     user.fill.s += 1;
-    //         if(user.fill.s >= 0){
-    //             growing.s = false;
-    //         }
-    //     } else{
-    //         user.fill.s -= 1;
-    //     if(user.fill.s <= 100) {
-    //         growing.s = true;
-    //     }
-    // }
-    // changes values of brightness/value
-    if(growing.b){
-        user.fill.b += 1;
-            if(user.fill.b >= 85){
-                growing.b = false;
-            }
-    } else{
-        user.fill.b -= 1;
-        if(user.fill.b <= 55) {
-            growing.b = true;
-        }
-    }
-}
-
-function spawnText(word){
-    textObjects.push({  
-        content: word,
-        x: random(width),
-        y: random(height), 
-        size: random(18, 60), 
-        fill: {
-            r: random([210,255]), 
-            g: random([210,255]),
-            b: random([210,255]), 
-            a: 100
-        },
-        strokeWeight: 0,
-        stroke: {
-            r: random([210,255]), 
-            g: random([210,255]),
-            b: random([210,255]), 
-            a: 100
-        },
-    });
-}
-function drawText(t){
-    push();
-    fill(t.fill.r, t.fill.g, t.fill.b, t.fill.a);
-    stroke(t.stroke.r, t.stroke.g, t.stroke.b, t.stroke.a);
-    strokeWeight(t.strokeWeight);
-    textSize(t.size);
-    textFont("Times New Roman");
-    textStyle(NORMAL);
-    textAlign(CENTER, CENTER);
-    text(t.content, t.x, t.y);
-    pop(); 
-}
-
-function keyPressed(){
-    if (!options[1].selected) return;
-    let word = words[key.toLowerCase()]; // accounts for caplocks 
-
-    if (word){
-        spawnText(word);
-    }
-    if (key === 'Enter'){
-        textObjects.length = 0;
-    }
-}
-
-function drawTree(len, spr){
-   for(let i = 0; i < 8; i++){
-       push();
-        translate(origin.x, origin.y);
-        rotate(i * 45);
-        branch(len, maxDepth, spr); 
-        pop(); 
-    }
-}
-
-function branch(len, depth, spread){
-    if(depth === 0) return;
-
-    line(0, 0, 0, -len);
-    translate(0, -len);
-
-    // right 
-    push();
-    rotate(spread);
-    branch(len*0.3, depth - 1, spread);
-    pop();
-
-    // left 
-    push();
-    rotate(-spread);
-    branch(len*1.2, depth - 1, spread);
-    pop();
-}
-
-function mouseClicked() {
-    // accounts for slider clicks 
-    if (
-    mouseY > sliderY - 25 &&
-    mouseY < sliderY + 25 &&
-    mouseX >= sliderMin - 20 &&
-    mouseX <= sliderMax + 20
-    ) {
-    return;
-}
-
-    if (options.some(o => dist(mouseX, mouseY, o.x, o.y) < o.size / 2)) {
-        return;
-    }
-
-    savedTrees.push({
-        armLength: armLength,
-        spread: spread
-    });
-
-    if (savedTrees.length > 3) {
-        savedTrees.shift();
-    }
-}
-
-function adjustmentsSlider() {
-    push();
-
-    // Slider handle
-    let handleX = map(blurValue, 0, 100, sliderMin, sliderMax);
-
-    fill(255, 255, 255, 100);
-    noStroke();
-    ellipse(handleX, sliderY, sliderRadius * 2);
-
-    pop();
-}
-
-function updateBlurSlider() {
-    sliderX = constrain(mouseX, sliderMin, sliderMax);
-
-    blurValue = map(
-        sliderX,
-        sliderMin,
-        sliderMax,
-        0,
-        100
-    );
+    stepMarkStyle();
 }
 
 function mouseReleased() {
     sliderDragging = false;
+}
+
+/**
+ * A click anywhere that isn't the slider or a button keeps a copy of the tree.
+ */
+function mouseClicked() {
+    if (overSlider() || overAnyButton()) return;
+    saveTree();
+}
+
+/**
+ * Typing a letter spawns its word (when the text layer is on).
+ * Enter clears all of the words.
+ */
+function keyPressed() {
+    if (!buttons.text.selected) return;
+
+    if (key === "Enter") {
+        textObjects.length = 0;
+        return;
+    }
+
+    const word = config.words[key.toLowerCase()];
+    if (word) {
+        spawnText(word);
+    }
 }

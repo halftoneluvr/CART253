@@ -1,0 +1,117 @@
+{
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "background": 245
+  },
+
+  "assets": {
+    "overcoat": "assets/images/overcoat.png",
+    "backBack": "assets/images/backBack.jpeg"
+  },
+
+  "buttons": {
+    "x": 60,
+    "firstY": 60,
+    "spacing": 50,
+    "size": 41,
+    "hoverScale": 1.15,
+    "style": {
+      "selectedStroke": 255,
+      "selectedWeight": 3,
+      "glow": 15,
+      "idleStroke": 180,
+      "idleWeight": 2
+    },
+    "items": [
+      { "id": "marks",  "fill": [72, 45, 39, 50] },
+      { "id": "text",   "fill": [104, 53, 113, 50] },
+      { "id": "tree",   "fill": [71, 71, 70, 50] },
+      { "id": "camera", "fill": [255, 255, 255, 100] }
+    ]
+  },
+
+  "brackets": {
+    "alpha": 20,
+    "bottomLeft": [[39, 600, 21, 440], [39, 1020, 292, 20]],
+    "topRight": [[1860, 39, 21, 440], [1580, 39, 292, 20]]
+  },
+
+  "marks": {
+    "alpha": 100,
+    "blur": 25,
+    "saturation": 30,
+    "size": { "initial": 10, "min": 12, "max": 35, "growStep": 0.005, "shrinkStep": 0.008 },
+    "hue": { "initial": 0, "min": 0, "max": 360, "step": 3 },
+    "brightness": { "initial": 65, "min": 55, "max": 85, "step": 1 }
+  },
+
+  "text": {
+    "font": "Times New Roman",
+    "maxObjects": 26,
+    "blur": 2,
+    "alpha": 100,
+    "strokeWeight": 0,
+    "channelChoices": [210, 255],
+    "size": { "min": 18, "max": 60 },
+    "scale": { "min": -1.25, "max": 1.25, "speed": 0.005 }
+  },
+
+  "tree": {
+    "arms": 8,
+    "armAngle": 45,
+    "maxDepth": 8,
+    "reach": 1000,
+    "easing": 0.075,
+    "maxSaved": 3,
+    "stroke": [255, 255, 255, 50],
+    "armLength": { "min": 10, "max": 40 },
+    "spread": { "min": 10, "max": 25 },
+    "childRatio": { "right": 0.3, "left": 1.2 }
+  },
+
+  "camera": {
+    "tintAlpha": 100
+  },
+
+  "slider": {
+    "y": 1020,
+    "minX": 1643,
+    "maxX": 1860,
+    "radius": 20,
+    "hitHalfHeight": 25,
+    "hitPaddingX": 20,
+    "initialValue": 75,
+    "valueMax": 100,
+    "handleFill": [255, 255, 255, 100]
+  },
+
+  "words": {
+    "a": "apathy",
+    "b": "bewilder",
+    "c": "crave",
+    "d": "disdain",
+    "e": "emphatic",
+    "f": "foresight",
+    "g": "goblin",
+    "h": "heliotrope",
+    "i": "iterate",
+    "j": "julienne",
+    "k": "koch",
+    "l": "lament",
+    "m": "mouthy",
+    "n": "negate",
+    "o": "orthographic",
+    "p": "pneuma",
+    "q": "quanta",
+    "r": "required",
+    "s": "suppose",
+    "t": "tonic",
+    "u": "utero",
+    "v": "vestigial",
+    "w": "wanton",
+    "x": "xavier",
+    "y": "yelp",
+    "z": "zenith"
+  }
+}
