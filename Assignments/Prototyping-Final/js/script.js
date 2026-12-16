@@ -87,6 +87,15 @@ let savedTrees= [];
 // camera function 
 let camera;
 
+// Camera blur slider
+let blurValue = 75;
+let sliderX = 1643;
+let sliderY = 1020;
+let sliderMin = 1643;
+let sliderMax = 1860;
+let sliderDragging = false;
+let sliderRadius = 20;
+
 
 async function setup() {
     createCanvas(1920, 1080);
@@ -247,11 +256,15 @@ function draw() {
     if (options[3].selected) {
         push();
 
-        tint(255, 100); // alpha transparency
+        drawingContext.filter = 'blur(${blurValue}px)'; // blur camera
+        tint(255, 100);                      // transparency
         image(camera, 0, 0, width, height);
 
+        drawingContext.filter = 'none';
         pop();
     }
+    // Slider for blur effect
+    adjustmentsSlider();
 
     // finishes on the top of all the drawings 
     image(overcoat, 0, 0, width, height);
@@ -259,6 +272,8 @@ function draw() {
     updateOptions();   // works out which button the mouse is over
     drawOptions();     // draws them in their current state
     chooseLive();      // acts on the selected button
+
+    
 
 }
 
@@ -324,6 +339,20 @@ function drawOptions() {
  * Clicking a hovered button selects it
  */
 function mousePressed() {
+
+    // Check if slider is being clicked
+    if (
+        mouseY > sliderY - 25 &&
+        mouseY < sliderY + 25 &&
+        mouseX >= sliderMin - 20 &&
+        mouseX <= sliderMax + 20
+    ) {
+        sliderDragging = true;
+        updateBlurSlider();
+        return;
+    }
+
+    // Check buttons
     for (let o of options) {
         if (o.hovered) {
             o.selected = !o.selected;
@@ -473,6 +502,12 @@ function mouseDragged(){
             growing.b = true;
         }
     }
+
+    // Dragging the blur slider
+    if (sliderDragging) {
+        updateBlurSlider();
+        return;
+    }
 }
 
 function spawnText(word){
@@ -551,6 +586,16 @@ function branch(len, depth, spread){
 }
 
 function mouseClicked() {
+    // accounts for slider clicks 
+    if (
+    mouseY > sliderY - 25 &&
+    mouseY < sliderY + 25 &&
+    mouseX >= sliderMin - 20 &&
+    mouseX <= sliderMax + 20
+    ) {
+    return;
+}
+
     if (options.some(o => dist(mouseX, mouseY, o.x, o.y) < o.size / 2)) {
         return;
     }
@@ -565,3 +610,31 @@ function mouseClicked() {
     }
 }
 
+function adjustmentsSlider() {
+    push();
+
+    // Slider handle
+    let handleX = map(blurValue, 0, 100, sliderMin, sliderMax);
+
+    fill(255, 255, 255, 100);
+    noStroke();
+    ellipse(handleX, sliderY, sliderRadius * 2);
+
+    pop();
+}
+
+function updateBlurSlider() {
+    sliderX = constrain(mouseX, sliderMin, sliderMax);
+
+    blurValue = map(
+        sliderX,
+        sliderMin,
+        sliderMax,
+        0,
+        100
+    );
+}
+
+function mouseReleased() {
+    sliderDragging = false;
+}
