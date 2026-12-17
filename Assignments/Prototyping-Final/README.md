@@ -6,18 +6,20 @@ Owen Dobson
 
 ## Description
 
-This description should help the reader understand what the program is, anything they should know to be able to experience it (controls, special features, etc.), and what the desired user experience is. For example:
+Have you ever wanted to see yourself, but as an opal? Well, don’t I have the interactive coding tool for you! Welcome!! 
+
+This project comprises of four distinct additive tools to create images, video clips or assets: first, the diffused drawing tool; second, the text scaling tool; third, the recursive tree; forth, the camera (equipped w/ blur slider). These tools are meant to interface with one another to create a visually satisfying experience of creation. Centered less around the final product alone, and focusing on the modulations of the process. 
+
+Generally, how to use each tool: 
+1.	Press and drag the mouse to create diffused colourful visuals.
+2.	Type, if you please, to create modulating text. Press “Enter” to clear. 
+3.	Move the mouse around the screen to adjust the size and shape of the recursive. Click to freeze up to three trees in place.
+4.	Enables camera; use the slider in the bottom right to adjust the blur.
+
+Enjoy!
 
 ## Attribution
 
-This bit should attribute any code, assets or other elements used taken from other sources. For example:
-
 > - This project uses [p5.js](https://p5js.org).
-> - The clown image is a capture of the clown from the Apple emoji character set.
-> - The barking sound effect is "single dog bark 1" by crazymonke9 from freesound.org: https://freesound.org/people/crazymonke9/sounds/418107/
 
 ## License
-
-This bit could include the license you want to apply to your work. For example:
-
-> This project is licensed under a Creative Commons Attribution ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.en)) license with the exception of libraries and other components with their own licenses.
