@@ -27,6 +27,7 @@ Well, well, well, we’ve finally made it to the last prototype. I’m not too s
 Here are some other things I’d like to say: 
 -	Thank you for reading any of this. 
 -	I know I have not written much about the code, but frankly typing to journal with the idea that someone is going to read this has been fun… I’ve tried to make these at least a little less horrible to read and mark, so please let me know if I’ve been successful, or if you’d rather just have me walk you through my for loop. 
+
 Thoughts on the code: 
 -	I love recursive trees, and changing the parameters for each branch was a ball. 
 -	The vertex function is really cool and tedious to use, especially when manipulating images.
