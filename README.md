@@ -108,9 +108,9 @@ Hello, welcome to my first website! Info you will find on here should consist mo
 [View Code](https://github.com/halftoneluvr/CART253/tree/main/Assignments/Prototyping-Arrays/prototyping-arrays(dwg3))
 
 ## Prototyping Final
-[View Online](https://halftoneluvr.github.io/CART253/Assignments/Prototyping-Final/prototyping-final/)
+[View Online](https://halftoneluvr.github.io/CART253/Assignments/Prototyping-Final/)
 
-[View Code](https://github.com/halftoneluvr/CART253/tree/main/Assignments/Prototyping-Final/prototyping-final)
+[View Code](https://github.com/halftoneluvr/CART253/tree/main/Assignments/Prototyping-Final)
 
 ## Reflective Journal
 [Check it out!](Journals/Journal1.md)
