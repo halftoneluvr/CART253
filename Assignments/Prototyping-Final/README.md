@@ -5,7 +5,7 @@ Owen Dobson
 [View this project online](https://halftoneluvr.github.io/CART253/Assignments/Prototyping-Final)
 
 ## Description
-![Ex](Final_3.png)
+![Ex](assets/images/Final_3.png/)
 Have you ever wanted to see yourself, but as an opal? Well, don’t I have the interactive coding tool for you! Welcome!! 
 
 This project comprises of four distinct additive tools to create images, video clips or assets: first, the diffused drawing tool; second, the text scaling tool; third, the recursive tree; forth, the camera (equipped w/ blur slider). These tools are meant to interface with one another to create a visually satisfying experience of creation. Centered less around the final product alone, and focusing on the modulations of the process. 
